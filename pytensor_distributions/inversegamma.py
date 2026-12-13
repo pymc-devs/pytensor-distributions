@@ -75,7 +75,7 @@ def pdf(x, alpha, beta):
 
 
 def ppf(q, alpha, beta):
-    return ppf_bounds_cont(beta / pt.gammaincinv(alpha, 1 - q), q, 0, pt.inf)
+    return ppf_bounds_cont(beta / pt.gammainccinv(alpha, q), q, 0, pt.inf)
 
 
 def sf(x, alpha, beta):

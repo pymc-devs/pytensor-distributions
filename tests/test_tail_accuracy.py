@@ -9,10 +9,17 @@ from numpy.testing import assert_allclose
 from scipy import special
 
 from pytensor_distributions import (
+    betascaled,
     cauchy,
+    chisquared,
     exgaussian,
+    gamma,
     geometric,
+    halfcauchy,
+    halfnormal,
     halfstudentt,
+    inversegamma,
+    kumaraswamy,
     laplace,
     lognormal,
     moyal,
@@ -267,3 +274,59 @@ class TestDiscreteIsfTailPrecision:
         assert np.all(lo == 0.0)
         hi = geometric.isf(np.array([0.0]), 0.3).eval()
         assert np.all(np.isinf(hi))
+
+
+class TestComplementTailPrecision:
+    """sf/logsf/logcdf must not round to 0 or -inf in the tails.
+
+    sf computed as ``1 - cdf`` loses all precision once cdf rounds to 1, and
+    ``1 - (1 - x**a) ** b`` does the same for small x.
+    """
+
+    def test_chisquared_sf(self):
+        x = np.array([50.0, 100.0, 150.0])
+        result = chisquared.sf(x, 3.0).eval()
+        expected = special.chdtrc(3.0, x)
+        assert_allclose(result, expected, rtol=1e-10)
+
+    def test_gamma_sf(self):
+        x = np.array([20.0, 40.0, 60.0])
+        result = gamma.sf(x, 2.0, 1.5).eval()
+        expected = special.gammaincc(2.0, 1.5 * x)
+        assert_allclose(result, expected, rtol=1e-10)
+
+    def test_halfnormal_sf_logsf(self):
+        x = np.array([8.0, 20.0, 60.0])
+        expected = special.erfc(x / (2.0 * 2**0.5))
+        assert_allclose(halfnormal.sf(x, 2.0).eval(), expected, rtol=1e-10)
+        assert_allclose(halfnormal.logsf(x, 2.0).eval(), np.log(expected), rtol=1e-10)
+
+    def test_halfcauchy_sf(self):
+        x = np.array([1e8, 1e12, 1e17])
+        result = halfcauchy.sf(x, 1.0).eval()
+        expected = 2 / np.pi * np.arctan(1.0 / x)
+        assert_allclose(result, expected, rtol=1e-10)
+
+    def test_betascaled_sf(self):
+        x = np.array([0.999, 0.99999])
+        result = betascaled.sf(x, 2.0, 5.0, 0.0, 1.0).eval()
+        expected = special.betainc(5.0, 2.0, 1 - x)
+        assert_allclose(result, expected, rtol=1e-10)
+
+    def test_kumaraswamy_cdf_logcdf_small_x(self):
+        # 1 - (1 - x**a) ** b equals b * x**a in double precision when x**a < 1e-17
+        x = np.array([1e-9, 1e-12])
+        expected = 3.0 * x**2
+        assert_allclose(kumaraswamy.cdf(x, 2.0, 3.0).eval(), expected, rtol=1e-10)
+        assert_allclose(kumaraswamy.logcdf(x, 2.0, 3.0).eval(), np.log(expected), rtol=1e-10)
+
+    def test_kumaraswamy_ppf_small_q(self):
+        # inverse of cdf = b * x**a for tiny x
+        q = np.array([1e-20, 1e-30])
+        expected = (q / 3.0) ** 0.5
+        assert_allclose(kumaraswamy.ppf(q, 2.0, 3.0).eval(), expected, rtol=1e-10)
+
+    def test_inversegamma_ppf_small_q(self):
+        q = np.array([1e-20, 1e-100])
+        expected = 2.0 / special.gammainccinv(5.0, q)
+        assert_allclose(inversegamma.ppf(q, 5.0, 2.0).eval(), expected, rtol=1e-10)
