@@ -75,7 +75,7 @@ def ppf(q, sigma):
 
 
 def sf(x, sigma):
-    return 1 - cdf(x, sigma)
+    return pt.where(pt.lt(x, 0), 1.0, pt.erfc(x / (sigma * SQRT2)))
 
 
 def rvs(sigma, size=None, random_state=None):
@@ -89,4 +89,9 @@ def logpdf(x, sigma):
 
 
 def logsf(x, sigma):
-    return pt.log1mexp(logcdf(x, sigma))
+    z = x / (sigma * SQRT2)
+    return pt.where(
+        pt.lt(x, 0),
+        0.0,
+        pt.switch(pt.gt(z, 1.0), pt.log(pt.erfcx(z)) - pt.sqr(z), pt.log1p(-pt.erf(z))),
+    )

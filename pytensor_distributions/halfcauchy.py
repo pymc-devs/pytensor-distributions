@@ -82,7 +82,7 @@ def ppf(q, beta):
 
 
 def sf(x, beta):
-    return 1 - cdf(x, beta)
+    return pt.exp(logsf(x, beta))
 
 
 def rvs(beta, size=None, random_state=None):

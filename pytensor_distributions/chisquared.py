@@ -1,7 +1,13 @@
 import pytensor.tensor as pt
 from pytensor.tensor.special import xlogy
 
-from pytensor_distributions.helper import LOG2, cdf_bounds, isf_bounds_cont, ppf_bounds_cont
+from pytensor_distributions.helper import (
+    LOG2,
+    cdf_bounds,
+    isf_bounds_cont,
+    ppf_bounds_cont,
+    sf_bounds,
+)
 from pytensor_distributions.lmoments import _lmoments
 
 
@@ -92,7 +98,7 @@ def logpdf(x, nu):
 
 
 def sf(x, nu):
-    return 1 - cdf(x, nu)
+    return sf_bounds(pt.gammaincc(nu / 2, x / 2), x, 0, pt.inf)
 
 
 def isf(x, nu):

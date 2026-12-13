@@ -81,7 +81,7 @@ def entropy(a, b):
 
 
 def cdf(x, a, b):
-    prob = 1 - (1 - x**a) ** b
+    prob = -pt.expm1(b * pt.log1p(-(x**a)))
     return cdf_bounds(prob, x, 0, 1)
 
 
@@ -90,7 +90,7 @@ def pdf(x, a, b):
 
 
 def ppf(q, a, b):
-    x_val = (1 - (1 - q) ** (1 / b)) ** (1 / a)
+    x_val = (-pt.expm1(pt.log1p(-q) / b)) ** (1 / a)
     return ppf_bounds_cont(x_val, q, 0, 1)
 
 
@@ -127,4 +127,6 @@ def logsf(x, a, b):
 
 
 def logcdf(x, a, b):
-    return pt.switch(pt.le(x, 0), -pt.inf, pt.switch(pt.ge(x, 1), 0.0, pt.log(1 - (1 - x**a) ** b)))
+    return pt.switch(
+        pt.le(x, 0), -pt.inf, pt.switch(pt.ge(x, 1), 0.0, pt.log1mexp(b * pt.log1p(-(x**a))))
+    )

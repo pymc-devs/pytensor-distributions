@@ -69,7 +69,7 @@ def ppf(q, alpha, beta):
 
 
 def sf(x, alpha, beta):
-    return 1 - cdf(x, alpha, beta)
+    return pt.exp(logsf(x, alpha, beta))
 
 
 def isf(x, alpha, beta):
